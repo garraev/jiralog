@@ -7,6 +7,10 @@ from .config import JIRA_API_TOKEN, JIRA_BASE_URL, JIRA_USERNAME, RED
 from .processor import format_time
 
 
+class JiraError(Exception):
+    pass
+
+
 def _build_headers():
     token = base64.b64encode(f"{JIRA_USERNAME}:{JIRA_API_TOKEN}".encode()).decode()
     return {
@@ -16,11 +20,12 @@ def _build_headers():
     }
 
 
-def extract_text_from_adf(adf):
-    try:
-        return adf["content"][0]["content"][0]["text"]
-    except (KeyError, IndexError, TypeError):
+def extract_text_from_adf(node):
+    if not isinstance(node, dict):
         return ""
+    if node.get("type") == "text":
+        return node.get("text", "")
+    return "".join(extract_text_from_adf(c) for c in node.get("content", []))
 
 
 def get_existing_worklogs(issue_key):
@@ -29,17 +34,19 @@ def get_existing_worklogs(issue_key):
         response = requests.get(url, headers=_build_headers(), timeout=10)
         if response.status_code == 200:
             return response.json().get("worklogs", [])
-        else:
-            print(f"{RED}❌ Ошибка получения worklogs для {issue_key}: HTTP {response.status_code}")
-            return []
+        raise JiraError(f"HTTP {response.status_code}")
     except requests.RequestException as e:
-        print(f"{RED}❌ Ошибка запроса для {issue_key}: {e}")
-        return []
+        raise JiraError(str(e)) from e
 
 
 def _parse_dt(s):
     if not s:
         return None
+    # Normalize: Z → +0000, +HH:MM → +HHMM
+    if s.endswith("Z"):
+        s = s[:-1] + "+0000"
+    elif len(s) > 5 and s[-3] == ":" and s[-6] in ("+", "-"):
+        s = s[:-3] + s[-2:]
     for fmt in ("%Y-%m-%dT%H:%M:%S.%f%z", "%Y-%m-%dT%H:%M:%S%z"):
         try:
             return datetime.strptime(s, fmt)
@@ -60,15 +67,17 @@ def worklog_exists(issue_key, comment_text, started):
 
 
 def get_day_total(issue_keys, started):
-    """Return total timeSpentSeconds logged across given issues for the given started timestamp."""
     started_dt = _parse_dt(started)
     if not started_dt:
         return None
     total = 0
     for issue_key in issue_keys:
-        for wl in get_existing_worklogs(issue_key):
-            if _parse_dt(wl.get("started", "")) == started_dt:
-                total += wl.get("timeSpentSeconds", 0)
+        try:
+            for wl in get_existing_worklogs(issue_key):
+                if _parse_dt(wl.get("started", "")) == started_dt:
+                    total += wl.get("timeSpentSeconds", 0)
+        except JiraError:
+            pass
     return total
 
 

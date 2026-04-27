@@ -66,3 +66,16 @@ def test_adjust_laps_rounds_up():
     result = adjust_laps_to_full_minutes(laps)
     total_minutes = sum((lap["diff"] // 1000) // 60 for lap in result)
     assert total_minutes == 3
+
+
+def test_parse_issue_id_not_at_start():
+    # re.match anchors to start — ID embedded in middle should not match
+    assert parse_issue_id("see PROJ-123 for details") is None
+
+
+def test_adjust_laps_ceil_three_laps():
+    # 3 laps × 50s = 150s = 2.5 min → ceil = 3 min
+    laps = [{"text": f"PROJ-{i} Task", "diff": 50000} for i in range(3)]
+    result = adjust_laps_to_full_minutes(laps)
+    total_minutes = sum((lap["diff"] // 1000) // 60 for lap in result)
+    assert total_minutes == 3

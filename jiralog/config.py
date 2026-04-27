@@ -16,7 +16,6 @@ RED, YEL, CYN, GRN, BLU = (
 WHT = Fore.LIGHTWHITE_EX
 BOLD = Style.BRIGHT
 BBLU = Back.BLUE
-BYEL = Back.YELLOW
 BRST = Back.RESET
 
 JIRA_BASE_URL = os.environ.get("JIRA_BASE_URL")
