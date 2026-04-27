@@ -4,9 +4,8 @@ from .config import BLU, BOLD, CYN, GRN, RED, YEL
 from .processor import format_time
 
 
-def print_report(reports, total_logged_seconds, started, total, dry_run):
+def print_report(reports, total_logged_seconds, started, total):
     L = f"{BOLD}{'─' * 60}"
-    mode = ""
     success_count = len(reports["success"])
     failed_count = len(reports["failed"])
     skipped_count = len(reports["skipped"])
@@ -19,11 +18,11 @@ def print_report(reports, total_logged_seconds, started, total, dry_run):
         status = f"{RED}❌ Провал"
 
     print(f"\n{YEL}{L}")
-    print(f"{BOLD}{YEL}  📊 Итоги{mode}: {status}")
+    print(f"{BOLD}{YEL}  📊 Итоги: {status}")
     print(f"{YEL}{L}")
     print(f"{CYN}  📅 {started}")
     print(f"{BLU}  🧮 Задач: {total}   ✅ {success_count}   ⏭️  {skipped_count}   ❌ {failed_count}")
-    print(f"{GRN}  🕒 Залогировано: {format_time(total_logged_seconds[0])}")
+    print(f"{GRN}  🕒 Залогировано: {format_time(total_logged_seconds)}")
     print(f"{YEL}{L}")
 
     print(f"\n{YEL}{L}")
@@ -56,7 +55,7 @@ def save_report(reports, total_logged_seconds, started, total, dry_run, file_dat
         f.write(f"Глобальный отчет{mode}: {status}\n")
         f.write(f"Дата и время обрабатываемого дня: {started}\n")
         f.write(f"Обработано: {total}, Успешно: {success_count}, Пропущено: {skipped_count}, Ошибок: {failed_count}\n")
-        f.write(f"Общая сумма залогированного времени: {format_time(total_logged_seconds[0])}\n\n")
+        f.write(f"Общая сумма залогированного времени: {format_time(total_logged_seconds)}\n\n")
         f.write("Отчет по записям:\n")
         for item in reports["success"]:
             f.write(f"Успех: {item}\n")

@@ -20,7 +20,7 @@ from .config import (
     WHT,
     YEL,
 )
-from .jira import add_worklog, get_day_total, worklog_exists
+from .jira import JiraError, add_worklog, get_day_total, worklog_exists
 from .processor import (
     adjust_laps_to_full_minutes,
     format_time,
@@ -149,30 +149,34 @@ def print_intro():
     print()
 
 
-def process_lap(lap, started, reports, total_logged_seconds, dry_run_messages, dry_run=False):
+def process_lap(lap, started, reports, dry_run_messages, dry_run=False):
     text = lap["text"]
     issue_id = parse_issue_id(text)
     if not issue_id:
         reports["failed"].append(f"Не найден ISSUE_ID в: {text}")
-        return
+        return 0
     task_text = parse_task_text(text)
     time_spent_seconds = parse_task_time(lap)
     if time_spent_seconds <= 0 or not task_text.strip():
         reports["failed"].append(f"Недопустимые данные для {issue_id}: время={time_spent_seconds}, текст='{task_text}'")
-        return
-    if worklog_exists(issue_id, task_text, started):
-        reports["skipped"].append(f"Worklog уже существует для {issue_id}: {task_text}")
-        return
+        return 0
+    try:
+        if worklog_exists(issue_id, task_text, started):
+            reports["skipped"].append(f"Worklog уже существует для {issue_id}: {task_text}")
+            return 0
+    except JiraError as e:
+        reports["failed"].append(f"Ошибка проверки дублей для {issue_id}: {e}")
+        return 0
     result = add_worklog(issue_id, started, time_spent_seconds, task_text, dry_run)
     if dry_run:
         dry_run_messages.append(result)
         reports["success"].append(f"Добавлен worklog для {issue_id}: {task_text} ({format_time(time_spent_seconds)})")
-        total_logged_seconds[0] += time_spent_seconds
-    elif result:
+        return time_spent_seconds
+    if result:
         reports["success"].append(f"Добавлен worklog для {issue_id}: {task_text} ({format_time(time_spent_seconds)})")
-        total_logged_seconds[0] += time_spent_seconds
-    else:
-        reports["failed"].append(f"Ошибка добавления worklog для {issue_id}: {task_text}")
+        return time_spent_seconds
+    reports["failed"].append(f"Ошибка добавления worklog для {issue_id}: {task_text}")
+    return 0
 
 
 def main():
@@ -202,7 +206,7 @@ def main():
     started = start_time.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "+0000"
 
     reports = {"success": [], "failed": [], "skipped": []}
-    total_logged_seconds = [0]
+    total_logged_seconds = 0
     dry_run_messages = []
 
     grouped_laps, invalid_laps = group_laps(data["laps"])
@@ -215,7 +219,7 @@ def main():
     print(f"{BOLD}{YEL}  🔄 Обработка задач:")
     print(f"{BOLD}{YEL}{'─' * 60}")
     for i, lap in enumerate(grouped_laps, 1):
-        process_lap(lap, started, reports, total_logged_seconds, dry_run_messages, dry_run)
+        total_logged_seconds += process_lap(lap, started, reports, dry_run_messages, dry_run)
         print(f"{YEL}  ⏳ {i}/{total}  {lap['text']}")
     print(f"{BOLD}{YEL}{'─' * 60}")
 
@@ -227,7 +231,7 @@ def main():
             print(f"{CYN}  {msg}")
         print(f"{BOLD}{CYN}{'─' * 60}\n")
 
-    print_report(reports, total_logged_seconds, started, total, dry_run)
+    print_report(reports, total_logged_seconds, started, total)
 
     issue_keys = list(dict.fromkeys(parse_issue_id(lap["text"]) for lap in grouped_laps))
     actual = get_day_total(issue_keys, started)
