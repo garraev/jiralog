@@ -1,6 +1,8 @@
 import base64
+
 import requests
-from .config import JIRA_BASE_URL, JIRA_USERNAME, JIRA_API_TOKEN, RED
+
+from .config import JIRA_API_TOKEN, JIRA_BASE_URL, JIRA_USERNAME, RED
 from .processor import format_time
 
 
@@ -27,9 +29,7 @@ def get_existing_worklogs(issue_key):
         if response.status_code == 200:
             return response.json().get("worklogs", [])
         else:
-            print(
-                f"{RED}❌ Ошибка получения worklogs для {issue_key}: HTTP {response.status_code}"
-            )
+            print(f"{RED}❌ Ошибка получения worklogs для {issue_key}: HTTP {response.status_code}")
             return []
     except requests.RequestException as e:
         print(f"{RED}❌ Ошибка запроса для {issue_key}: {e}")
@@ -38,20 +38,14 @@ def get_existing_worklogs(issue_key):
 
 def worklog_exists(issue_key, comment_text, started):
     worklogs = get_existing_worklogs(issue_key)
-    return any(
-        wl.get("started") == started
-        and extract_text_from_adf(wl.get("comment")) == comment_text
-        for wl in worklogs
-    )
+    return any(wl.get("started") == started and extract_text_from_adf(wl.get("comment")) == comment_text for wl in worklogs)
 
 
 def add_worklog(issue_key, started, time_spent_seconds, comment_text, dry_run=False):
     comment_adf = {
         "type": "doc",
         "version": 1,
-        "content": [
-            {"type": "paragraph", "content": [{"type": "text", "text": comment_text}]}
-        ],
+        "content": [{"type": "paragraph", "content": [{"type": "text", "text": comment_text}]}],
     }
     if dry_run:
         return f"🔍 Worklog для {issue_key}: {comment_text} ({format_time(time_spent_seconds)})"

@@ -1,9 +1,9 @@
 from jiralog.processor import (
-    parse_issue_id,
-    parse_task_text,
+    adjust_laps_to_full_minutes,
     format_time,
     group_laps,
-    adjust_laps_to_full_minutes,
+    parse_issue_id,
+    parse_task_text,
 )
 
 

@@ -1,5 +1,6 @@
 import os
-from colorama import Fore, Back, Style, init
+
+from colorama import Back, Fore, Style, init
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -15,6 +16,7 @@ RED, YEL, CYN, GRN, BLU = (
 WHT = Fore.LIGHTWHITE_EX
 BOLD = Style.BRIGHT
 BBLU = Back.BLUE
+BYEL = Back.YELLOW
 BRST = Back.RESET
 
 JIRA_BASE_URL = os.environ.get("JIRA_BASE_URL")

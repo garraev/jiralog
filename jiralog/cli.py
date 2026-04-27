@@ -1,33 +1,34 @@
+import argparse
+import json
 import os
 import re
-import json
 import sys
-import argparse
 from datetime import datetime, timezone
 
 from .config import (
-    RED,
-    YEL,
-    CYN,
-    WHT,
-    BOLD,
     BBLU,
+    BOLD,
     BRST,
+    BYEL,
+    CYN,
+    JIRA_API_TOKEN,
     JIRA_BASE_URL,
     JIRA_USERNAME,
-    JIRA_API_TOKEN,
     LOGS_DIR,
+    RED,
     REPORTS_DIR,
+    WHT,
+    YEL,
 )
+from .jira import add_worklog, worklog_exists
 from .processor import (
-    group_laps,
     adjust_laps_to_full_minutes,
+    format_time,
+    group_laps,
     parse_issue_id,
     parse_task_text,
     parse_task_time,
-    format_time,
 )
-from .jira import worklog_exists, add_worklog
 from .report import print_report, save_report
 
 
@@ -98,6 +99,14 @@ def load_json(file_path):
         return None
 
 
+def print_dry_run_banner():
+    line = "─" * 60
+    print(f"\n{BOLD}{BYEL} {'🚫 DRY-RUN РЕЖИМ':^58} {BRST}")
+    print(f"{BOLD}{YEL} {line}")
+    print(f"{BOLD}{YEL}  ⚠️  Это симуляция — данные в Jira НЕ будут записаны  ⚠️")
+    print(f"{BOLD}{YEL} {line}\n")
+
+
 def print_intro():
     logo = [
         "     ██╗██╗██████╗  █████╗ ██╗      ██████╗  ██████╗ ",
@@ -120,9 +129,7 @@ def print_intro():
     print(_logo_row)
     for line in logo:
         inner = f"  {line:<{max_logo_w}}  "
-        print(
-            f"{YEL}✨{BBLU} {' ' * logo_left}{WHT}{inner}{' ' * logo_right}{BRST}{YEL}✨"
-        )
+        print(f"{YEL}✨{BBLU} {' ' * logo_left}{WHT}{inner}{' ' * logo_right}{BRST}{YEL}✨")
     print(_logo_row)
     print(f"{YEL}✨{BBLU} {'':{INNER}}{BRST}{YEL}✨")
     print(
@@ -135,16 +142,12 @@ def print_intro():
         f"{YEL}✨{BBLU} {WHT}С поддержкой dry-run, прогресс-бара и яркого цветного вывода.                        {BRST}{YEL}✨"
     )
     print(f"{YEL}✨{BBLU} {'':{INNER}}{BRST}{YEL}✨")
-    print(
-        f"{YEL}✨{BBLU} {BOLD}{WHT}{'Магия начинается! 🪄':^{INNER - 1}}{BRST}{YEL}✨"
-    )
+    print(f"{YEL}✨{BBLU} {BOLD}{WHT}{'Магия начинается! 🪄':^{INNER - 1}}{BRST}{YEL}✨")
     print(border)
     print()
 
 
-def process_lap(
-    lap, started, reports, total_logged_seconds, dry_run_messages, dry_run=False
-):
+def process_lap(lap, started, reports, total_logged_seconds, dry_run_messages, dry_run=False):
     text = lap["text"]
     issue_id = parse_issue_id(text)
     if not issue_id:
@@ -153,9 +156,7 @@ def process_lap(
     task_text = parse_task_text(text)
     time_spent_seconds = parse_task_time(lap)
     if time_spent_seconds <= 0 or not task_text.strip():
-        reports["failed"].append(
-            f"Недопустимые данные для {issue_id}: время={time_spent_seconds}, текст='{task_text}'"
-        )
+        reports["failed"].append(f"Недопустимые данные для {issue_id}: время={time_spent_seconds}, текст='{task_text}'")
         return
     if worklog_exists(issue_id, task_text, started):
         reports["skipped"].append(f"Worklog уже существует для {issue_id}: {task_text}")
@@ -163,40 +164,30 @@ def process_lap(
     result = add_worklog(issue_id, started, time_spent_seconds, task_text, dry_run)
     if dry_run:
         dry_run_messages.append(result)
-        reports["success"].append(
-            f"Добавлен worklog для {issue_id}: {task_text} ({format_time(time_spent_seconds)})"
-        )
+        reports["success"].append(f"Добавлен worklog для {issue_id}: {task_text} ({format_time(time_spent_seconds)})")
         total_logged_seconds[0] += time_spent_seconds
     elif result:
-        reports["success"].append(
-            f"Добавлен worklog для {issue_id}: {task_text} ({format_time(time_spent_seconds)})"
-        )
+        reports["success"].append(f"Добавлен worklog для {issue_id}: {task_text} ({format_time(time_spent_seconds)})")
         total_logged_seconds[0] += time_spent_seconds
     else:
-        reports["failed"].append(
-            f"Ошибка добавления worklog для {issue_id}: {task_text}"
-        )
+        reports["failed"].append(f"Ошибка добавления worklog для {issue_id}: {task_text}")
 
 
 def main():
     if not JIRA_BASE_URL or not JIRA_USERNAME or not JIRA_API_TOKEN:
-        print(
-            f"{RED}❌ Ошибка: Установите переменные окружения JIRA_BASE_URL, JIRA_USERNAME и JIRA_API_TOKEN."
-        )
+        print(f"{RED}❌ Ошибка: Установите переменные окружения JIRA_BASE_URL, JIRA_USERNAME и JIRA_API_TOKEN.")
         sys.exit(1)
 
     os.makedirs(LOGS_DIR, exist_ok=True)
     os.makedirs(REPORTS_DIR, exist_ok=True)
 
-    parser = argparse.ArgumentParser(
-        description="Загрузка worklog в Jira из JSON файла."
-    )
-    parser.add_argument(
-        "--dry-run", action="store_true", help="Симуляция без реальных изменений"
-    )
+    parser = argparse.ArgumentParser(description="Загрузка worklog в Jira из JSON файла.")
+    parser.add_argument("--dry-run", action="store_true", help="Симуляция без реальных изменений")
     dry_run = parser.parse_args().dry_run
 
     print_intro()
+    if dry_run:
+        print_dry_run_banner()
 
     file_path, file_date = select_file()
     if not file_path:
@@ -205,9 +196,7 @@ def main():
     if not data:
         sys.exit(1)
 
-    start_time = datetime.combine(
-        file_date, datetime.min.time(), tzinfo=timezone.utc
-    ).replace(hour=6)
+    start_time = datetime.combine(file_date, datetime.min.time(), tzinfo=timezone.utc).replace(hour=6)
     started = start_time.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "+0000"
 
     reports = {"success": [], "failed": [], "skipped": []}
@@ -221,18 +210,18 @@ def main():
 
     total = len(grouped_laps)
     for i, lap in enumerate(grouped_laps, 1):
-        process_lap(
-            lap, started, reports, total_logged_seconds, dry_run_messages, dry_run
-        )
+        process_lap(lap, started, reports, total_logged_seconds, dry_run_messages, dry_run)
         sys.stdout.write(f"\n\r{YEL} 🔄 Обработка: {i}/{total} задач ")
         sys.stdout.flush()
     print()
 
     if dry_run:
-        print(f"{CYN}🔍 Dry-run симуляция:")
+        print(f"\n{BOLD}{CYN}{'─' * 60}")
+        print(f"{BOLD}{CYN}  🔍 Что было бы записано в Jira:")
+        print(f"{BOLD}{CYN}{'─' * 60}")
         for msg in dry_run_messages:
-            print(f"{CYN}{msg}")
-        print()
+            print(f"{CYN}  {msg}")
+        print(f"{BOLD}{CYN}{'─' * 60}\n")
 
     print_report(reports, total_logged_seconds, started, total, dry_run)
 
