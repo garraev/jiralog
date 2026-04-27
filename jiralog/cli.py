@@ -235,7 +235,7 @@ def main():
     actual = get_day_total(issue_keys, started)
     if actual is not None:
         print(f"\n{BOLD}{YEL}{'─' * 60}")
-        print(f"{BOLD}{YEL}  🔎 Jira подтверждает:")
+        print(f"{BOLD}{YEL}  📡 Текущий итог в Jira:")
         print(f"{BOLD}{YEL}{'─' * 60}")
         print(f"{GRN}  🕒 Залогировано в Jira: {format_time(actual)}")
         print(f"{BOLD}{YEL}{'─' * 60}\n")
