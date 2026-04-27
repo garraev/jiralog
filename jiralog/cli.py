@@ -105,9 +105,9 @@ def load_json(file_path):
 def print_dry_run_banner():
     line = "─" * 60
     print(f"\n{BOLD}{BYEL} {'🚫 DRY-RUN РЕЖИМ':^58} {BRST}")
-    print(f"{BOLD}{YEL} {line}")
-    print(f"{BOLD}{YEL}  ⚠️  Это симуляция — данные в Jira НЕ будут записаны  ⚠️")
-    print(f"{BOLD}{YEL} {line}\n")
+    print(f"{BOLD}{RED} {line}")
+    print(f"{BOLD}{RED}  ⚠️  Это симуляция — данные в Jira НЕ будут записаны  ⚠️")
+    print(f"{BOLD}{RED} {line}\n")
 
 
 def print_intro():
