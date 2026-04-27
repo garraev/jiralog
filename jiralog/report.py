@@ -1,10 +1,11 @@
 import os
-from .config import RED, YEL, CYN, GRN, BLU
+
+from .config import BLU, BOLD, BRST, BYEL, CYN, GRN, RED, YEL
 from .processor import format_time
 
 
 def print_report(reports, total_logged_seconds, started, total, dry_run):
-    mode = "DRY-RUN" if dry_run else "REAL"
+    mode = f"{BOLD}{BYEL} DRY-RUN {BRST}" if dry_run else "REAL"
     success_count = len(reports["success"])
     failed_count = len(reports["failed"])
     skipped_count = len(reports["skipped"])
@@ -18,12 +19,8 @@ def print_report(reports, total_logged_seconds, started, total, dry_run):
 
     print(f"\n{YEL}📊 Глобальный отчет ({mode}): {global_status}")
     print(f"{CYN}📅 Дата и время обрабатываемого дня: {started}")
-    print(
-        f"{BLU}🧮 Обработано: {total}, Успешно: {success_count}, Пропущено: {skipped_count}, Ошибок: {failed_count}"
-    )
-    print(
-        f"{GRN}🕒 Общая сумма залогированного времени: {format_time(total_logged_seconds[0])}"
-    )
+    print(f"{BLU}🧮 Обработано: {total}, Успешно: {success_count}, Пропущено: {skipped_count}, Ошибок: {failed_count}")
+    print(f"{GRN}🕒 Общая сумма залогированного времени: {format_time(total_logged_seconds[0])}")
 
     print(f"\n{YEL}📝 Отчет по записям:")
     for item in reports["success"]:
@@ -34,9 +31,7 @@ def print_report(reports, total_logged_seconds, started, total, dry_run):
         print(f"{RED}❌ Ошибка: {item}")
 
 
-def save_report(
-    reports, total_logged_seconds, started, total, dry_run, file_date, reports_dir
-):
+def save_report(reports, total_logged_seconds, started, total, dry_run, file_date, reports_dir):
     mode = "DRY-RUN" if dry_run else "REAL"
     success_count = len(reports["success"])
     failed_count = len(reports["failed"])
@@ -49,18 +44,12 @@ def save_report(
     else:
         status = "Провал"
 
-    report_filename = os.path.join(
-        reports_dir, f"{file_date.strftime('%d.%m.%Y')}_report.txt"
-    )
+    report_filename = os.path.join(reports_dir, f"{file_date.strftime('%d.%m.%Y')}_report.txt")
     with open(report_filename, "w", encoding="utf-8") as f:
         f.write(f"Глобальный отчет ({mode}): {status}\n")
         f.write(f"Дата и время обрабатываемого дня: {started}\n")
-        f.write(
-            f"Обработано: {total}, Успешно: {success_count}, Пропущено: {skipped_count}, Ошибок: {failed_count}\n"
-        )
-        f.write(
-            f"Общая сумма залогированного времени: {format_time(total_logged_seconds[0])}\n\n"
-        )
+        f.write(f"Обработано: {total}, Успешно: {success_count}, Пропущено: {skipped_count}, Ошибок: {failed_count}\n")
+        f.write(f"Общая сумма залогированного времени: {format_time(total_logged_seconds[0])}\n\n")
         f.write("Отчет по записям:\n")
         for item in reports["success"]:
             f.write(f"Успех: {item}\n")

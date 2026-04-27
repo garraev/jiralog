@@ -45,9 +45,7 @@ def adjust_laps_to_full_minutes(laps):
     deficit = target_minutes - current_minutes
     if deficit <= 0:
         return laps
-    order = sorted(
-        range(len(laps)), key=lambda i: (laps[i]["diff"] // 1000) % 60, reverse=True
-    )
+    order = sorted(range(len(laps)), key=lambda i: (laps[i]["diff"] // 1000) % 60, reverse=True)
     adjusted = [dict(lap) for lap in laps]
     for i in range(min(deficit, len(order))):
         idx = order[i]
