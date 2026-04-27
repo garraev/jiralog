@@ -235,7 +235,13 @@ def main():
     actual = get_day_total(issue_keys, started)
     if actual is not None:
         print(f"\n{BOLD}{YEL}{'─' * 60}")
-        print(f"{BOLD}{GRN}  📡 Текущий итог в Jira: {format_time(actual)}")
+        if actual >= 8 * 3600:
+            time_color = GRN
+        elif actual >= 5 * 3600:
+            time_color = YEL
+        else:
+            time_color = RED
+        print(f"{BOLD}{time_color}  📡 Текущий итог в Jira: {format_time(actual)}")
         print(f"{BOLD}{YEL}{'─' * 60}\n")
 
     if input("Сохранить отчет в файл? (y/n): ").lower() == "y":
