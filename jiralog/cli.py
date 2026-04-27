@@ -235,7 +235,7 @@ def main():
     actual = get_day_total(issue_keys, started)
     if actual is not None:
         print(f"\n{BOLD}{YEL}{'─' * 60}")
-        print(f"{GRN}  📡 Залогировано в Jira: {format_time(actual)}")
+        print(f"{GRN}  📡 Текущий итог в Jira: {format_time(actual)}")
         print(f"{BOLD}{YEL}{'─' * 60}\n")
 
     if input("Сохранить отчет в файл? (y/n): ").lower() == "y":
