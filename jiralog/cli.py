@@ -241,7 +241,7 @@ def main():
             time_color = YEL
         else:
             time_color = RED
-        print(f"{BOLD}{YEL}  📡 Текущий итог в Jira: {BOLD}{time_color}{format_time(actual)}")
+        print(f"{BOLD}{CYN}  📡 Текущий итог в Jira: {BOLD}{time_color}{format_time(actual)}")
         print(f"{BOLD}{YEL}{'─' * 60}\n")
 
     if input("Сохранить отчет в файл? (y/n): ").lower() == "y":
