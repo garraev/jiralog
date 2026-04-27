@@ -73,11 +73,14 @@ def select_file():
     files_without_date.sort(key=lambda x: x[1])
     sorted_files = files_with_date + files_without_date
 
-    print(f"{YEL}📁 Доступные файлы:")
+    print(f"\n{BOLD}{YEL}{'─' * 60}")
+    print(f"{BOLD}{YEL}  📁 Доступные файлы:")
+    print(f"{BOLD}{YEL}{'─' * 60}")
     for i, (_, f) in enumerate(sorted_files, 1):
-        print(f" {get_emoji(i)}  {f}")
+        print(f"{YEL}  {get_emoji(i)}  {f}")
+    print(f"{BOLD}{YEL}{'─' * 60}")
     try:
-        choice = int(input(" ➡️  Введите номер файла: ")) - 1
+        choice = int(input(f"{YEL}  ➡️  Введите номер файла: ")) - 1
         if 0 <= choice < len(sorted_files):
             date, name = sorted_files[choice]
             path = os.path.join(LOGS_DIR, name)
@@ -209,11 +212,13 @@ def main():
         reports["failed"].append(f"Не найден ISSUE_ID в: {lap['text']}")
 
     total = len(grouped_laps)
+    print(f"\n{BOLD}{YEL}{'─' * 60}")
+    print(f"{BOLD}{YEL}  🔄 Обработка задач:")
+    print(f"{BOLD}{YEL}{'─' * 60}")
     for i, lap in enumerate(grouped_laps, 1):
         process_lap(lap, started, reports, total_logged_seconds, dry_run_messages, dry_run)
-        sys.stdout.write(f"\n\r{YEL} 🔄 Обработка: {i}/{total} задач ")
-        sys.stdout.flush()
-    print()
+        print(f"{YEL}  ⏳ {i}/{total}  {lap['text']}")
+    print(f"{BOLD}{YEL}{'─' * 60}")
 
     if dry_run:
         print(f"\n{BOLD}{CYN}{'─' * 60}")

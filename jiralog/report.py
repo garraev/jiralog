@@ -5,30 +5,37 @@ from .processor import format_time
 
 
 def print_report(reports, total_logged_seconds, started, total, dry_run):
+    L = f"{BOLD}{'─' * 60}"
     mode = f"{BOLD}{BYEL} DRY-RUN {BRST}" if dry_run else "REAL"
     success_count = len(reports["success"])
     failed_count = len(reports["failed"])
     skipped_count = len(reports["skipped"])
 
     if failed_count == 0 and skipped_count == 0:
-        global_status = f"{GRN}✅ Успех"
+        status = f"{GRN}✅ Успех"
     elif success_count > 0:
-        global_status = f"{YEL}⚠️ Есть ошибки"
+        status = f"{YEL}⚠️ Есть ошибки"
     else:
-        global_status = f"{RED}❌ Провал"
+        status = f"{RED}❌ Провал"
 
-    print(f"\n{YEL}📊 Глобальный отчет ({mode}): {global_status}")
-    print(f"{CYN}📅 Дата и время обрабатываемого дня: {started}")
-    print(f"{BLU}🧮 Обработано: {total}, Успешно: {success_count}, Пропущено: {skipped_count}, Ошибок: {failed_count}")
-    print(f"{GRN}🕒 Общая сумма залогированного времени: {format_time(total_logged_seconds[0])}")
+    print(f"\n{YEL}{L}")
+    print(f"{BOLD}{YEL}  📊 Итоги ({mode}): {status}")
+    print(f"{YEL}{L}")
+    print(f"{CYN}  📅 {started}")
+    print(f"{BLU}  🧮 Задач: {total}   ✅ {success_count}   ⏭️  {skipped_count}   ❌ {failed_count}")
+    print(f"{GRN}  🕒 Залогировано: {format_time(total_logged_seconds[0])}")
+    print(f"{YEL}{L}")
 
-    print(f"\n{YEL}📝 Отчет по записям:")
+    print(f"\n{YEL}{L}")
+    print(f"{BOLD}{YEL}  📝 Записи:")
+    print(f"{YEL}{L}")
     for item in reports["success"]:
-        print(f"{GRN}✅ Успех: {item}")
+        print(f"{GRN}  ✅ {item}")
     for item in reports["skipped"]:
-        print(f"{YEL}⏭️  Пропущено: {item}")
+        print(f"{YEL}  ⏭️  {item}")
     for item in reports["failed"]:
-        print(f"{RED}❌ Ошибка: {item}")
+        print(f"{RED}  ❌ {item}")
+    print(f"{YEL}{L}")
 
 
 def save_report(reports, total_logged_seconds, started, total, dry_run, file_date, reports_dir):
