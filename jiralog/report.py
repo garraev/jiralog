@@ -6,7 +6,7 @@ from .processor import format_time
 
 def print_report(reports, total_logged_seconds, started, total, dry_run):
     L = f"{BOLD}{'─' * 60}"
-    mode = f"{BOLD}{BYEL} DRY-RUN {BRST}" if dry_run else "REAL"
+    mode = f" {BOLD}{BYEL} DRY-RUN {BRST}" if dry_run else ""
     success_count = len(reports["success"])
     failed_count = len(reports["failed"])
     skipped_count = len(reports["skipped"])
@@ -19,7 +19,7 @@ def print_report(reports, total_logged_seconds, started, total, dry_run):
         status = f"{RED}❌ Провал"
 
     print(f"\n{YEL}{L}")
-    print(f"{BOLD}{YEL}  📊 Итоги ({mode}): {status}")
+    print(f"{BOLD}{YEL}  📊 Итоги{mode}: {status}")
     print(f"{YEL}{L}")
     print(f"{CYN}  📅 {started}")
     print(f"{BLU}  🧮 Задач: {total}   ✅ {success_count}   ⏭️  {skipped_count}   ❌ {failed_count}")
@@ -39,7 +39,7 @@ def print_report(reports, total_logged_seconds, started, total, dry_run):
 
 
 def save_report(reports, total_logged_seconds, started, total, dry_run, file_date, reports_dir):
-    mode = "DRY-RUN" if dry_run else "REAL"
+    mode = " DRY-RUN" if dry_run else ""
     success_count = len(reports["success"])
     failed_count = len(reports["failed"])
     skipped_count = len(reports["skipped"])
@@ -53,7 +53,7 @@ def save_report(reports, total_logged_seconds, started, total, dry_run, file_dat
 
     report_filename = os.path.join(reports_dir, f"{file_date.strftime('%d.%m.%Y')}_report.txt")
     with open(report_filename, "w", encoding="utf-8") as f:
-        f.write(f"Глобальный отчет ({mode}): {status}\n")
+        f.write(f"Глобальный отчет{mode}: {status}\n")
         f.write(f"Дата и время обрабатываемого дня: {started}\n")
         f.write(f"Обработано: {total}, Успешно: {success_count}, Пропущено: {skipped_count}, Ошибок: {failed_count}\n")
         f.write(f"Общая сумма залогированного времени: {format_time(total_logged_seconds[0])}\n\n")
