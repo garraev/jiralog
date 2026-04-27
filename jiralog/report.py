@@ -1,12 +1,12 @@
 import os
 
-from .config import BLU, BOLD, BRST, BYEL, CYN, GRN, RED, YEL
+from .config import BLU, BOLD, BRST, CYN, GRN, RED, YEL
 from .processor import format_time
 
 
 def print_report(reports, total_logged_seconds, started, total, dry_run):
     L = f"{BOLD}{'─' * 60}"
-    mode = f" {BOLD}{BYEL} DRY-RUN {BRST}" if dry_run else ""
+    mode = f" {BOLD}{RED}⚠️  DRY-RUN{BRST}" if dry_run else ""
     success_count = len(reports["success"])
     failed_count = len(reports["failed"])
     skipped_count = len(reports["skipped"])
