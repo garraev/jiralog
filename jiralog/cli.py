@@ -11,6 +11,7 @@ from .config import (
     BRST,
     BYEL,
     CYN,
+    GRN,
     JIRA_API_TOKEN,
     JIRA_BASE_URL,
     JIRA_USERNAME,
@@ -20,7 +21,7 @@ from .config import (
     WHT,
     YEL,
 )
-from .jira import add_worklog, worklog_exists
+from .jira import add_worklog, get_day_total, worklog_exists
 from .processor import (
     adjust_laps_to_full_minutes,
     format_time,
@@ -229,6 +230,15 @@ def main():
         print(f"{BOLD}{CYN}{'─' * 60}\n")
 
     print_report(reports, total_logged_seconds, started, total, dry_run)
+
+    issue_keys = list(dict.fromkeys(parse_issue_id(lap["text"]) for lap in grouped_laps))
+    actual = get_day_total(issue_keys, started)
+    if actual is not None:
+        print(f"\n{BOLD}{YEL}{'─' * 60}")
+        print(f"{BOLD}{YEL}  🔎 Jira подтверждает:")
+        print(f"{BOLD}{YEL}{'─' * 60}")
+        print(f"{GRN}  🕒 Залогировано в Jira: {format_time(actual)}")
+        print(f"{BOLD}{YEL}{'─' * 60}\n")
 
     if input("Сохранить отчет в файл? (y/n): ").lower() == "y":
         save_report(

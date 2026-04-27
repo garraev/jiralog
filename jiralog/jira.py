@@ -59,6 +59,19 @@ def worklog_exists(issue_key, comment_text, started):
     )
 
 
+def get_day_total(issue_keys, started):
+    """Return total timeSpentSeconds logged across given issues for the given started timestamp."""
+    started_dt = _parse_dt(started)
+    if not started_dt:
+        return None
+    total = 0
+    for issue_key in issue_keys:
+        for wl in get_existing_worklogs(issue_key):
+            if _parse_dt(wl.get("started", "")) == started_dt:
+                total += wl.get("timeSpentSeconds", 0)
+    return total
+
+
 def add_worklog(issue_key, started, time_spent_seconds, comment_text, dry_run=False):
     comment_adf = {
         "type": "doc",
