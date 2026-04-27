@@ -1,48 +1,71 @@
 import os
+import re
 import json
 import sys
 import argparse
 from datetime import datetime, timezone
 
 from .config import (
-    RED, YEL, CYN, GRN, WHT, BOLD, BBLU, BRST,
-    JIRA_BASE_URL, JIRA_USERNAME, JIRA_API_TOKEN,
-    LOGS_DIR, REPORTS_DIR,
+    RED,
+    YEL,
+    CYN,
+    WHT,
+    BOLD,
+    BBLU,
+    BRST,
+    JIRA_BASE_URL,
+    JIRA_USERNAME,
+    JIRA_API_TOKEN,
+    LOGS_DIR,
+    REPORTS_DIR,
 )
-from .processor import group_laps, adjust_laps_to_full_minutes, process_lap
+from .processor import (
+    group_laps,
+    adjust_laps_to_full_minutes,
+    parse_issue_id,
+    parse_task_text,
+    parse_task_time,
+    format_time,
+)
+from .jira import worklog_exists, add_worklog
 from .report import print_report, save_report
 
 
 def get_emoji(num):
-    emojis = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟']
+    emojis = ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣", "🔟"]
     return emojis[num - 1] if 1 <= num <= 10 else f"[{num}]"
 
 
+def _try_parse_date(file_path):
+    match = re.search(r"(\d{2}\.\d{2}\.\d{4})", os.path.basename(file_path))
+    if not match:
+        return None
+    try:
+        return datetime.strptime(match.group(1), "%d.%m.%Y").date()
+    except ValueError:
+        return None
+
+
 def parse_date_from_filename(file_path):
-    import re
-    filename = os.path.basename(file_path)
-    match = re.search(r'(\d{2}\.\d{2}\.\d{4})', filename)
-    if match:
-        try:
-            return datetime.strptime(match.group(1), '%d.%m.%Y').date()
-        except ValueError:
-            pass
+    date = _try_parse_date(file_path)
+    if date:
+        return date
     print(f"{YEL}⚠️ Не удалось извлечь дату из имени файла.")
-    if input("Использовать текущую дату? (y/n): ").lower() != 'y':
+    if input("Использовать текущую дату? (y/n): ").lower() != "y":
         print(f"{RED}❌ Обработка отменена.")
         sys.exit(1)
     return datetime.now(timezone.utc).date()
 
 
 def select_file():
-    files = [f for f in os.listdir(LOGS_DIR) if f.endswith('.json')]
+    files = [f for f in os.listdir(LOGS_DIR) if f.endswith(".json")]
     if not files:
         print(f"{RED}❌ Нет JSON файлов в директории logs/.")
-        return None
+        return None, None
 
     files_with_date, files_without_date = [], []
     for f in files:
-        date = parse_date_from_filename(os.path.join(LOGS_DIR, f))
+        date = _try_parse_date(os.path.join(LOGS_DIR, f))
         (files_with_date if date else files_without_date).append((date, f))
 
     files_with_date.sort(key=lambda x: x[0], reverse=True)
@@ -55,16 +78,20 @@ def select_file():
     try:
         choice = int(input(" ➡️  Введите номер файла: ")) - 1
         if 0 <= choice < len(sorted_files):
-            return os.path.join(LOGS_DIR, sorted_files[choice][1])
+            date, name = sorted_files[choice]
+            path = os.path.join(LOGS_DIR, name)
+            if date is None:
+                date = parse_date_from_filename(path)
+            return path, date
         print(f"{RED}❌ Неверный выбор.")
     except ValueError:
         print(f"{RED}❌ Введите число.")
-    return None
+    return None, None
 
 
 def load_json(file_path):
     try:
-        with open(file_path, 'r', encoding='utf-8') as f:
+        with open(file_path, "r", encoding="utf-8") as f:
             return json.load(f)
     except (FileNotFoundError, json.JSONDecodeError) as e:
         print(f"{RED}❌ Ошибка загрузки JSON: {e}")
@@ -85,7 +112,7 @@ def print_intro():
     border = f"{YEL}" + "✨" * WIDTH
     max_logo_w = max(len(line) for line in logo)
     logo_inner_w = max_logo_w + 4
-    logo_left  = (INNER - logo_inner_w) // 2
+    logo_left = (INNER - logo_inner_w) // 2
     logo_right = INNER - logo_left - logo_inner_w
     _logo_row = f"{YEL}✨{BBLU}{' ' * (INNER + 1)}{BRST}{YEL}✨"
 
@@ -93,55 +120,110 @@ def print_intro():
     print(_logo_row)
     for line in logo:
         inner = f"  {line:<{max_logo_w}}  "
-        print(f"{YEL}✨{BBLU} {' ' * logo_left}{WHT}{inner}{' ' * logo_right}{BRST}{YEL}✨")
+        print(
+            f"{YEL}✨{BBLU} {' ' * logo_left}{WHT}{inner}{' ' * logo_right}{BRST}{YEL}✨"
+        )
     print(_logo_row)
     print(f"{YEL}✨{BBLU} {'':{INNER}}{BRST}{YEL}✨")
-    print(f"{YEL}✨{BBLU} {WHT}Добро пожаловать в волшебный скрипт загрузки worklog в Atlassian Jira!               {BRST}{YEL}✨")
-    print(f"{YEL}✨{BBLU} {WHT}Этот инструмент поможет вам легко и безопасно добавить время работы из JSON файла.   {BRST}{YEL}✨")
-    print(f"{YEL}✨{BBLU} {WHT}С поддержкой dry-run, прогресс-бара и яркого цветного вывода.                        {BRST}{YEL}✨")
+    print(
+        f"{YEL}✨{BBLU} {WHT}Добро пожаловать в волшебный скрипт загрузки worklog в Atlassian Jira!               {BRST}{YEL}✨"
+    )
+    print(
+        f"{YEL}✨{BBLU} {WHT}Этот инструмент поможет вам легко и безопасно добавить время работы из JSON файла.   {BRST}{YEL}✨"
+    )
+    print(
+        f"{YEL}✨{BBLU} {WHT}С поддержкой dry-run, прогресс-бара и яркого цветного вывода.                        {BRST}{YEL}✨"
+    )
     print(f"{YEL}✨{BBLU} {'':{INNER}}{BRST}{YEL}✨")
-    print(f"{YEL}✨{BBLU} {BOLD}{WHT}{'Магия начинается! 🪄':^{INNER - 1}}{BRST}{YEL}✨")
+    print(
+        f"{YEL}✨{BBLU} {BOLD}{WHT}{'Магия начинается! 🪄':^{INNER - 1}}{BRST}{YEL}✨"
+    )
     print(border)
     print()
 
 
+def process_lap(
+    lap, started, reports, total_logged_seconds, dry_run_messages, dry_run=False
+):
+    text = lap["text"]
+    issue_id = parse_issue_id(text)
+    if not issue_id:
+        reports["failed"].append(f"Не найден ISSUE_ID в: {text}")
+        return
+    task_text = parse_task_text(text)
+    time_spent_seconds = parse_task_time(lap)
+    if time_spent_seconds <= 0 or not task_text.strip():
+        reports["failed"].append(
+            f"Недопустимые данные для {issue_id}: время={time_spent_seconds}, текст='{task_text}'"
+        )
+        return
+    if worklog_exists(issue_id, task_text, started):
+        reports["skipped"].append(f"Worklog уже существует для {issue_id}: {task_text}")
+        return
+    result = add_worklog(issue_id, started, time_spent_seconds, task_text, dry_run)
+    if dry_run:
+        dry_run_messages.append(result)
+        reports["success"].append(
+            f"Добавлен worklog для {issue_id}: {task_text} ({format_time(time_spent_seconds)})"
+        )
+        total_logged_seconds[0] += time_spent_seconds
+    elif result:
+        reports["success"].append(
+            f"Добавлен worklog для {issue_id}: {task_text} ({format_time(time_spent_seconds)})"
+        )
+        total_logged_seconds[0] += time_spent_seconds
+    else:
+        reports["failed"].append(
+            f"Ошибка добавления worklog для {issue_id}: {task_text}"
+        )
+
+
 def main():
     if not JIRA_BASE_URL or not JIRA_USERNAME or not JIRA_API_TOKEN:
-        print(f"{RED}❌ Ошибка: Установите переменные окружения JIRA_BASE_URL, JIRA_USERNAME и JIRA_API_TOKEN.")
+        print(
+            f"{RED}❌ Ошибка: Установите переменные окружения JIRA_BASE_URL, JIRA_USERNAME и JIRA_API_TOKEN."
+        )
         sys.exit(1)
 
     os.makedirs(LOGS_DIR, exist_ok=True)
     os.makedirs(REPORTS_DIR, exist_ok=True)
 
-    parser = argparse.ArgumentParser(description="Загрузка worklog в Jira из JSON файла.")
-    parser.add_argument('--dry-run', action='store_true', help="Симуляция без реальных изменений")
+    parser = argparse.ArgumentParser(
+        description="Загрузка worklog в Jira из JSON файла."
+    )
+    parser.add_argument(
+        "--dry-run", action="store_true", help="Симуляция без реальных изменений"
+    )
     dry_run = parser.parse_args().dry_run
 
     print_intro()
 
-    file_path = select_file()
+    file_path, file_date = select_file()
     if not file_path:
         sys.exit(1)
     data = load_json(file_path)
     if not data:
         sys.exit(1)
 
-    file_date = parse_date_from_filename(file_path)
-    start_time = datetime.combine(file_date, datetime.min.time(), tzinfo=timezone.utc).replace(hour=6)
-    started = start_time.strftime('%Y-%m-%dT%H:%M:%S.%f')[:-3] + '+0000'
+    start_time = datetime.combine(
+        file_date, datetime.min.time(), tzinfo=timezone.utc
+    ).replace(hour=6)
+    started = start_time.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "+0000"
 
-    reports = {'success': [], 'failed': [], 'skipped': []}
+    reports = {"success": [], "failed": [], "skipped": []}
     total_logged_seconds = [0]
     dry_run_messages = []
 
-    grouped_laps, invalid_laps = group_laps(data['laps'])
+    grouped_laps, invalid_laps = group_laps(data["laps"])
     grouped_laps = adjust_laps_to_full_minutes(grouped_laps)
     for lap in invalid_laps:
-        reports['failed'].append(f"Не найден ISSUE_ID в: {lap['text']}")
+        reports["failed"].append(f"Не найден ISSUE_ID в: {lap['text']}")
 
     total = len(grouped_laps)
     for i, lap in enumerate(grouped_laps, 1):
-        process_lap(lap, started, reports, total_logged_seconds, dry_run_messages, dry_run)
+        process_lap(
+            lap, started, reports, total_logged_seconds, dry_run_messages, dry_run
+        )
         sys.stdout.write(f"\n\r{YEL} 🔄 Обработка: {i}/{total} задач ")
         sys.stdout.flush()
     print()
@@ -154,9 +236,17 @@ def main():
 
     print_report(reports, total_logged_seconds, started, total, dry_run)
 
-    if input("Сохранить отчет в файл? (y/n): ").lower() == 'y':
-        save_report(reports, total_logged_seconds, started, total, dry_run, file_date, REPORTS_DIR)
+    if input("Сохранить отчет в файл? (y/n): ").lower() == "y":
+        save_report(
+            reports,
+            total_logged_seconds,
+            started,
+            total,
+            dry_run,
+            file_date,
+            REPORTS_DIR,
+        )
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()
