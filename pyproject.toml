@@ -18,3 +18,15 @@ jiralog = "jiralog.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["jiralog*"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.5",
+    "ruff>=0.15",
+]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
