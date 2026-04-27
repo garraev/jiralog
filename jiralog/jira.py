@@ -1,4 +1,5 @@
 import base64
+from datetime import datetime
 
 import requests
 
@@ -36,9 +37,26 @@ def get_existing_worklogs(issue_key):
         return []
 
 
+def _parse_dt(s):
+    if not s:
+        return None
+    for fmt in ("%Y-%m-%dT%H:%M:%S.%f%z", "%Y-%m-%dT%H:%M:%S%z"):
+        try:
+            return datetime.strptime(s, fmt)
+        except ValueError:
+            continue
+    return None
+
+
 def worklog_exists(issue_key, comment_text, started):
     worklogs = get_existing_worklogs(issue_key)
-    return any(wl.get("started") == started and extract_text_from_adf(wl.get("comment")) == comment_text for wl in worklogs)
+    started_dt = _parse_dt(started)
+    if not started_dt:
+        return False
+    return any(
+        _parse_dt(wl.get("started", "")) == started_dt and extract_text_from_adf(wl.get("comment")) == comment_text
+        for wl in worklogs
+    )
 
 
 def add_worklog(issue_key, started, time_spent_seconds, comment_text, dry_run=False):
