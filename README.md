@@ -5,7 +5,7 @@
 </div>
 
 <p align="center">
-  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.8+-blue.svg" alt="Python 3.8+" /></a>
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.10+-blue.svg" alt="Python 3.10+" /></a>
   <a href="https://developer.atlassian.com/cloud/jira/platform/rest/v3/"><img src="https://img.shields.io/badge/Jira-REST%20API%20v3-0052CC?logo=jira" alt="Jira REST API v3" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="MIT License" /></a>
 </p>
