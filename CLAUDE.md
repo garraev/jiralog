@@ -38,7 +38,7 @@ JSON structure:
 - `diff`: milliseconds spent on the lap
 - `text`: `"ISSUE_KEY description"` (e.g. `PROJ-970 Development`)
 
-**Output**: Optional plain-text reports saved to `reports/DD.MM.YYYY_report.txt`.
+**Output**: A plain-text report is always saved to `reports/DD.MM.YYYY_report.txt` after each run (no prompt; overwrites an existing report for the same date).
 
 ## Code style
 
