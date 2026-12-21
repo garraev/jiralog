@@ -246,16 +246,15 @@ def main():
         print(f"{BOLD}{CYN}  📡 Текущий итог в Jira: {BOLD}{time_color}{format_time(actual)}")
         print(f"{BOLD}{YEL}{'─' * 60}\n")
 
-    if input("Сохранить отчет в файл? (y/n): ").lower() == "y":
-        save_report(
-            reports,
-            total_logged_seconds,
-            started,
-            total,
-            dry_run,
-            file_date,
-            REPORTS_DIR,
-        )
+    save_report(
+        reports,
+        total_logged_seconds,
+        started,
+        total,
+        dry_run,
+        file_date,
+        REPORTS_DIR,
+    )
 
 
 if __name__ == "__main__":
