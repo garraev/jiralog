@@ -38,7 +38,7 @@ JSON structure:
 - `diff`: milliseconds spent on the lap
 - `text`: `"ISSUE_KEY description"` (e.g. `PROJ-970 Development`)
 
-**Output**: A plain-text report is always saved to `reports/DD.MM.YYYY_report.txt` after each run (no prompt; overwrites an existing report for the same date).
+**Output**: A plain-text report is always saved to `reports/DD.MM.YYYY_report.txt` after each run (no prompt). If that file already exists, the new report is saved as `HH-MM-SS_DD.MM.YYYY_report.txt` (run time prefix) instead of overwriting it.
 
 ## Code style
 

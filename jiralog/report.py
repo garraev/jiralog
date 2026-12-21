@@ -1,4 +1,5 @@
 import os
+from datetime import datetime
 
 from .config import BLU, BOLD, CYN, GRN, RED, YEL
 from .processor import format_time
@@ -50,7 +51,11 @@ def save_report(reports, total_logged_seconds, started, total, dry_run, file_dat
     else:
         status = "Провал"
 
-    report_filename = os.path.join(reports_dir, f"{file_date.strftime('%d.%m.%Y')}_report.txt")
+    base_name = f"{file_date.strftime('%d.%m.%Y')}_report.txt"
+    report_filename = os.path.join(reports_dir, base_name)
+    if os.path.exists(report_filename):
+        # Keep the existing report: prefix the new one with the run time
+        report_filename = os.path.join(reports_dir, f"{datetime.now().strftime('%H-%M-%S')}_{base_name}")
     with open(report_filename, "w", encoding="utf-8") as f:
         f.write(f"Глобальный отчет{mode}: {status}\n")
         f.write(f"Дата и время обрабатываемого дня: {started}\n")
